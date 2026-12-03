@@ -1,0 +1,62 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Musée des réussites de l'Humanité</title>
+<style>
+:root{--bg:#f6f4ef;--fg:#1b2240;--card:#fff;--ac:#e0a800;--mu:#5b6384}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1530;--fg:#f1efe8;--card:#1a2250;--mu:#aab1d6}}
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+header{padding:2rem 1rem;text-align:center;background:linear-gradient(#1b2a6b,#0f1530);color:#fff}
+h1{margin:0 0 .5rem;font-size:1.8rem}header p{margin:.2rem 0;opacity:.85}
+.stats{display:flex;justify-content:center;gap:1.5rem;margin-top:1rem;flex-wrap:wrap}.stats b{display:block;font-size:1.5rem;color:#ffd54a}
+main{max-width:960px;margin:auto;padding:1rem}h2{margin:1.5rem 0 .5rem}
+.bar{display:flex;flex-wrap:wrap;gap:.5rem;margin:.8rem 0}
+input,textarea,select{padding:.6rem;border-radius:8px;border:1px solid var(--mu);background:var(--card);color:var(--fg);font:inherit}
+input{flex:1;min-width:180px}textarea{width:100%;min-height:70px}
+button{padding:.5rem .9rem;border-radius:999px;border:1px solid var(--mu);background:var(--card);color:var(--fg);cursor:pointer;font:inherit}
+button.on,button.go{background:var(--ac);color:#1b2240;border-color:var(--ac)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem}
+.card,.box{background:var(--card);border-radius:12px;padding:1rem;box-shadow:0 1px 4px #0003}
+.card small,.box small{color:var(--mu)}.card h3{margin:.3rem 0}.card a,.box a{color:inherit}
+.box{border-left:6px solid var(--ac);margin-bottom:1rem}[hidden]{display:none!important}
+.msg{border-bottom:1px solid #8883;padding:.6rem 0}.msg small{display:block}
+</style></head><body>
+<header><h1>🏛️ Musée des réussites de l'Humanité</h1><p>2006 → 2046 · souvenirs du futur, avant qu'ils ne s'effacent</p><div class="stats" id="stats"></div></header>
+<main>
+<section class="box" id="detail" hidden></section>
+<section class="box" id="tour" hidden></section>
+<h2>⭐ L'exposition du jour</h2><div id="daily"></div>
+<h2>🗂️ Les collections</h2>
+<div class="bar"><input id="q" placeholder="Rechercher une invention…" aria-label="Rechercher"><select id="sort" aria-label="Trier"><option value="year">Par année</option><option value="likes">Les plus aimées</option></select><button class="go" id="tb">▶ Visite guidée</button></div>
+<div class="bar" id="rooms"></div><div class="grid" id="g"></div>
+<h2>📖 Livre d'or</h2>
+<form id="gf" class="box"><input id="gn" maxlength="40" placeholder="Votre nom" required style="width:100%;margin-bottom:.5rem"><textarea id="gm" maxlength="280" placeholder="Votre message (280 car. max)" required></textarea><p><button class="go">Signer</button> <small id="gs"></small></p></form>
+<div id="gl"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let E=[],R=[],G=[],room='',fav=[],ti=0;
+try{fav=JSON.parse(localStorage.getItem('fav')||'[]')}catch(e){}
+const api=(u,o)=>fetch(u,o).then(r=>r.json());
+const rn=id=>(R.find(r=>r.id===id)||{}).name||'';
+const byYear=()=>E.slice().sort((a,b)=>a.year-b.year);
+function card(e){return `<article class="card"><small>${e.year} · ${esc(rn(e.room))}</small><h3><a href="#expo-${e.id}">${esc(e.title)}</a></h3><p>${esc(e.summary)}</p><button onclick="like('${e.id}')">👍 ${e.likes}</button> <button onclick="tf('${e.id}')">${fav.includes(e.id)?'★ Favori':'☆ Favori'}</button></article>`}
+function stats(){$('stats').innerHTML=[[E.length,'expositions'],[R.length,'salles'],[E.reduce((a,e)=>a+e.likes,0),'likes'],[G.length,'messages']].map(([n,l])=>`<div><b>${n}</b>${l}</div>`).join('')}
+function daily(){const e=E[Math.floor(Date.now()/864e5)%E.length];$('daily').innerHTML=e?`<div class="box"><small>${e.year} · ${esc(rn(e.room))}</small><h3><a href="#expo-${e.id}">${esc(e.title)}</a></h3><p>${esc(e.detail)}</p></div>`:''}
+function catalog(){const q=$('q').value.toLowerCase();let l=E.filter(e=>(!room||e.room===room)&&(e.title+e.summary+e.detail).toLowerCase().includes(q));
+l.sort($('sort').value==='likes'?(a,b)=>b.likes-a.likes||a.year-b.year:(a,b)=>a.year-b.year);
+$('g').innerHTML=l.length?l.map(card).join(''):'<p>Aucun souvenir trouvé…</p>';
+$('rooms').innerHTML=['',...R.map(r=>r.id)].map(id=>`<button class="${room===id?'on':''}" onclick="room='${id}';catalog()">${id?esc(rn(id)):'Toutes les salles'}</button>`).join('')}
+function detail(){const e=E.find(x=>'#expo-'+x.id===location.hash),d=$('detail');if(!e){d.hidden=true;return}
+const rel=E.filter(x=>x.room===e.room&&x.id!==e.id);d.hidden=false;
+d.innerHTML=`<small>${e.year} · ${esc(rn(e.room))}</small><h2>${esc(e.title)}</h2><p>${esc(e.summary)}</p><p>${esc(e.detail)}</p><p><button onclick="like('${e.id}')">👍 ${e.likes}</button> <button onclick="tf('${e.id}')">${fav.includes(e.id)?'★ Favori':'☆ Favori'}</button> <button onclick="location.hash=''">Fermer</button></p>`+(rel.length?`<small>Dans la même salle :</small> `+rel.map(x=>`<a href="#expo-${x.id}">${esc(x.title)}</a>`).join(' · '):'');
+d.scrollIntoView({behavior:'smooth'})}
+function guest(){$('gl').innerHTML=G.length?G.map(m=>`<div class="msg"><small>${esc(m.name)} · ${new Date(m.ts).toLocaleString('fr-FR')}</small>${esc(m.message)}</div>`).join(''):'<p>Soyez le premier à signer !</p>'}
+function all(){stats();daily();catalog();detail();guest();if(!$('tour').hidden)tour()}
+function tour(){const l=byYear();$('tour').hidden=false;$('tour').innerHTML=`<small>Étape ${ti+1}/${l.length}</small>`+card(l[ti])+`<p><button onclick="ti=Math.max(0,ti-1);tour()">← Précédent</button> <button onclick="ti=Math.min(${l.length-1},ti+1);tour()">Suivant →</button> <button onclick="$('tour').hidden=true">Quitter</button></p>`}
+async function like(id){const r=await api('/api/like?id='+id,{method:'POST'});const e=E.find(x=>x.id===id);if(e&&r.likes!=null)e.likes=r.likes;all()}
+function tf(id){fav=fav.includes(id)?fav.filter(x=>x!==id):[...fav,id];try{localStorage.setItem('fav',JSON.stringify(fav))}catch(e){}all()}
+$('gf').onsubmit=async ev=>{ev.preventDefault();const r=await fetch('/api/guestbook',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('gn').value,message:$('gm').value})});
+if(r.ok){$('gm').value='';$('gs').textContent='Merci !';G=await api('/api/guestbook');all()}else $('gs').textContent='Erreur, réessayez.'};
+$('tb').onclick=()=>{ti=0;tour()};$('q').oninput=catalog;$('sort').onchange=catalog;window.onhashchange=detail;
+async function init(){try{[R,E,G]=await Promise.all([api('/api/rooms'),api('/api/exhibits'),api('/api/guestbook')]);all()}catch(e){$('g').innerHTML='<p>Impossible de charger les données.</p>'}}
+init();setInterval(async()=>{try{G=await api('/api/guestbook');stats();guest()}catch(e){}},15000);
+</script></body></html>
