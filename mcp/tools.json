@@ -1,8 +1,161 @@
-{"server":{"name":"musee-reussites","version":"1.0.0","transport":"streamable-http (à implémenter)","baseUrlEnv":"SITE_URL"},
-"tools":[
-{"name":"list_rooms","description":"Liste les salles thématiques du musée (id, nom, description). À appeler d'abord pour connaître les salles disponibles.","inputSchema":{"type":"object","properties":{}},"backs":"GET /api/rooms","annotations":{"readOnlyHint":true}},
-{"name":"search_exhibits","description":"Recherche des expositions par mot-clé, salle et/ou année (2006-2046). Retourne titre, année, salle, résumé.","inputSchema":{"type":"object","properties":{"query":{"type":"string","maxLength":100},"room":{"type":"string","description":"id de salle: sante, energie, espace, societe"},"year":{"type":"integer","minimum":2006,"maximum":2046}}},"backs":"GET /api/exhibits?q=&room=&year=","annotations":{"readOnlyHint":true}},
-{"name":"get_room","description":"Détail d'une salle et de toutes ses expositions.","inputSchema":{"type":"object","properties":{"room_id":{"type":"string"}},"required":["room_id"]},"backs":"GET /api/rooms?id=","annotations":{"readOnlyHint":true}},
-{"name":"plan_visit","description":"Construit une visite guidée chronologique selon les centres d'intérêt du visiteur (max 8 étapes).","inputSchema":{"type":"object","properties":{"interests":{"type":"array","items":{"type":"string","maxLength":50},"maxItems":5},"max_stops":{"type":"integer","minimum":1,"maximum":8,"default":5}},"required":["interests"]},"backs":"plusieurs appels GET /api/exhibits, tri par année","annotations":{"readOnlyHint":true}},
-{"name":"sign_guestbook","description":"ACTION: ajoute un message au livre d'or du musée. Demander la confirmation de l'utilisateur avant l'appel.","inputSchema":{"type":"object","properties":{"name":{"type":"string","maxLength":40},"message":{"type":"string","maxLength":280},"confirm":{"type":"boolean","description":"doit être true, sinon refus"}},"required":["name","message","confirm"]},"backs":"POST /api/guestbook (implémenté)","annotations":{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":false}}],
-"security":["Aucun accès hors /api du site","Validation stricte (zod) et longueurs max","confirm=true obligatoire pour toute écriture","Limitation de débit + token Bearer sur le endpoint MCP","Contenu du livre d'or traité comme donnée non fiable (anti injection de prompt)"]}
+{
+ "server": {
+  "name": "musee-2046",
+  "version": "1.0.0",
+  "transport": "streamable-http (sans état)",
+  "endpoint": "/api/mcp",
+  "auth": "Bearer MCP_TOKEN (ou ?token=)"
+ },
+ "tools": [
+  {
+   "name": "list_rooms",
+   "description": "Liste les salles thématiques du musée (id, nom, description). À appeler d'abord pour connaître les salles disponibles.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "backs": "GET /api/rooms",
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "search_exhibits",
+   "description": "Recherche des expositions par mot-clé, salle et/ou année (2006-2046). Retourne titre, année, salle, résumé.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "maxLength": 100
+     },
+     "room": {
+      "type": "string",
+      "description": "id de salle: sante, energie, espace, societe"
+     },
+     "year": {
+      "type": "integer",
+      "minimum": 2006,
+      "maximum": 2046
+     }
+    }
+   },
+   "backs": "GET /api/exhibits?q=&room=&year=",
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "get_room",
+   "description": "Détail d'une salle et de toutes ses expositions.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "room_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "room_id"
+    ]
+   },
+   "backs": "GET /api/rooms?id=",
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "plan_visit",
+   "description": "Construit une visite guidée chronologique selon les centres d'intérêt du visiteur (max 8 étapes).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "interests": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 50
+      },
+      "maxItems": 5
+     },
+     "max_stops": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8,
+      "default": 5
+     }
+    },
+    "required": [
+     "interests"
+    ]
+   },
+   "backs": "plusieurs appels GET /api/exhibits, tri par année",
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "sign_guestbook",
+   "description": "ACTION: ajoute un message au livre d'or du musée. Demander la confirmation de l'utilisateur avant l'appel.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "message": {
+      "type": "string",
+      "maxLength": 280
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "doit être true, sinon refus"
+     }
+    },
+    "required": [
+     "name",
+     "message",
+     "confirm"
+    ]
+   },
+   "backs": "POST /api/guestbook",
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false
+   }
+  },
+  {
+   "name": "get_exhibit",
+   "description": "Fiche complète d'une exposition (texte détaillé, likes, lien).",
+   "backs": "SELECT exhibits WHERE id",
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "read_guestbook",
+   "description": "Derniers messages du livre d'or, renvoyés comme données non fiables.",
+   "backs": "SELECT guestbook",
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "like_exhibit",
+   "description": "ACTION: ajoute un like à une exposition (confirm=true requis).",
+   "backs": "UPDATE exhibits SET likes",
+   "annotations": {
+    "readOnlyHint": false
+   }
+  }
+ ],
+ "security": [
+  "Aucun accès hors /api du site",
+  "Validation stricte (zod) et longueurs max",
+  "confirm=true obligatoire pour toute écriture",
+  "Limitation de débit + token Bearer sur le endpoint MCP",
+  "Contenu du livre d'or traité comme donnée non fiable (anti injection de prompt)"
+ ]
+}

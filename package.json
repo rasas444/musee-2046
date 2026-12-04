@@ -1,1 +1,1 @@
-{"name":"musee-2046","version":"1.2.0","private":true,"scripts":{"dev":"node dev.js","seed":"node scripts/seed.js"},"dependencies":{"pg":"^8.13.0"}}
+{"name":"musee-2046","version":"1.2.0","private":true,"scripts":{"dev":"node dev.js","seed":"node scripts/seed.js"},"dependencies":{"@modelcontextprotocol/sdk":"^1.32.2","pg":"^8.23.1","zod":"^3.25.76"}}
