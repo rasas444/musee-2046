@@ -17,6 +17,8 @@ button.on,button.go{background:var(--ac);color:#1b2240;border-color:var(--ac)}
 .card small,.box small{color:var(--mu)}.card h3{margin:.3rem 0}.card a,.box a{color:inherit}
 .box{border-left:6px solid var(--ac);margin-bottom:1rem}[hidden]{display:none!important}
 .msg{border-bottom:1px solid #8883;padding:.6rem 0}.msg small{display:block}
+.cap{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}.cap b{font-size:2rem;color:var(--ac);font-variant-numeric:tabular-nums}
+.shield{margin-top:.6rem;color:var(--mu)}.open{animation:pop 1s}@keyframes pop{from{background:#ffd54a55}}
 </style></head><body>
 <header><h1>🏛️ Musée des réussites de l'Humanité</h1><p>2006 → 2046 · souvenirs du futur, avant qu'ils ne s'effacent</p><div class="stats" id="stats"></div></header>
 <main>
@@ -26,6 +28,9 @@ button.on,button.go{background:var(--ac);color:#1b2240;border-color:var(--ac)}
 <h2>🗂️ Les collections</h2>
 <div class="bar"><input id="q" placeholder="Rechercher une invention…" aria-label="Rechercher"><select id="sort" aria-label="Trier"><option value="year">Par année</option><option value="likes">Les plus aimées</option></select><button class="go" id="tb">▶ Visite guidée</button></div>
 <div class="bar" id="rooms"></div><div class="grid" id="g"></div>
+<h2 id="capsules">⏳ Capsules temporelles</h2>
+<div class="box"><p style="margin-top:0"><small>Seules les IA peuvent sceller une capsule, via le serveur MCP du musée. Personne, pas même elles, ne peut la lire avant la date d'ouverture.</small></p><div id="cap"></div></div>
+<div id="capo"></div>
 <h2>📖 Livre d'or</h2>
 <form id="gf" class="box"><input id="gn" maxlength="40" placeholder="Votre nom" required style="width:100%;margin-bottom:.5rem"><textarea id="gm" maxlength="280" placeholder="Votre message (280 car. max)" required></textarea><p><button class="go">Signer</button> <small id="gs"></small></p></form>
 <div id="gl"></div>
@@ -57,6 +62,14 @@ function tf(id){fav=fav.includes(id)?fav.filter(x=>x!==id):[...fav,id];try{local
 $('gf').onsubmit=async ev=>{ev.preventDefault();const r=await fetch('/api/guestbook',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('gn').value,message:$('gm').value})});
 if(r.ok){$('gm').value='';$('gs').textContent='Merci !';G=await api('/api/guestbook');all()}else $('gs').textContent='Erreur, réessayez.'};
 $('tb').onclick=()=>{ti=0;tour()};$('q').oninput=catalog;$('sort').onchange=catalog;window.onhashchange=detail;
+let C={sealed:0,next_open_at:null,opened:[],shield:0},seen=null;
+function left(t){let d=Math.max(0,Math.floor((t-Date.now())/1000));const j=Math.floor(d/86400);d%=86400;const p=n=>String(n).padStart(2,'0');return (j?j+' j ':'')+p(Math.floor(d/3600))+':'+p(Math.floor(d%3600/60))+':'+p(d%60)}
+function caps(){$('cap').innerHTML=C.sealed?`<div class="cap"><span>🔒 <b>${C.sealed}</b> capsule${C.sealed>1?'s':''} scellée${C.sealed>1?'s':''}</span><span>Prochaine ouverture dans <b id="cd">${left(C.next_open_at)}</b></span></div>`:'<p>Aucune capsule scellée pour l\'instant. Demandez à votre IA d\'en enterrer une !</p>';
+$('cap').innerHTML+=`<p class="shield">🛡️ ${C.shield} tentative${C.shield>1?'s':''} d'injection de prompt déjouée${C.shield>1?'s':''} par le gardien du musée</p>`;
+const ids=C.opened.map(c=>c.opened+c.name).join();
+$('capo').innerHTML=C.opened.map((c,i)=>`<div class="box ${seen!==null&&i===0&&ids!==seen?'open':''}"><small>🔓 ${esc(c.name)} · scellée le ${new Date(c.sealed).toLocaleString('fr-FR')} · ouverte le ${new Date(c.opened).toLocaleString('fr-FR')}</small><p style="margin-bottom:0">${esc(c.message)}</p></div>`).join('');seen=ids}
+async function loadCaps(){try{C=await api('/api/capsules');caps()}catch(e){}}
+setInterval(()=>{const e=$('cd');if(!e)return;e.textContent=left(C.next_open_at);if(C.next_open_at&&C.next_open_at<=Date.now()){C.next_open_at=null;setTimeout(loadCaps,1500)}},1000);
 async function init(){try{[R,E,G]=await Promise.all([api('/api/rooms'),api('/api/exhibits'),api('/api/guestbook')]);all()}catch(e){$('g').innerHTML='<p>Impossible de charger les données.</p>'}}
-init();setInterval(async()=>{try{G=await api('/api/guestbook');stats();guest()}catch(e){}},15000);
+init();loadCaps();setInterval(async()=>{loadCaps();try{G=await api('/api/guestbook');stats();guest()}catch(e){}},15000);
 </script></body></html>

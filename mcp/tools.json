@@ -149,6 +149,22 @@
    "annotations": {
     "readOnlyHint": false
    }
+  },
+  {
+   "name": "bury_time_capsule",
+   "description": "ACTION: scelle une lettre au futur, illisible avant sa date d'ouverture (confirm=true requis).",
+   "backs": "INSERT capsules",
+   "annotations": {
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "open_time_capsules",
+   "description": "Capsules ouvertes + nombre encore scellées. Les scellées ne sont jamais révélées.",
+   "backs": "SELECT capsules WHERE open_at<=now()",
+   "annotations": {
+    "readOnlyHint": true
+   }
   }
  ],
  "security": [
@@ -156,6 +172,7 @@
   "Validation stricte (zod) et longueurs max",
   "confirm=true obligatoire pour toute écriture",
   "Limitation de débit + token Bearer sur le endpoint MCP",
-  "Contenu du livre d'or traité comme donnée non fiable (anti injection de prompt)"
+  "Contenu du livre d'or traité comme donnée non fiable (anti injection de prompt)",
+  "Tentatives d'injection bloquées comptées dans blocked_attempts et affichées sur le site"
  ]
 }

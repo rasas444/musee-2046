@@ -1,7 +1,7 @@
 # Musée des réussites de l'Humanité (Nuit de l'Info 2026)
 Front HTML + API Vercel (`/api/rooms`, `/api/exhibits`, `/api/like`, `/api/guestbook`) + Supabase (PostgreSQL).
 ## Base de données (projet Supabase "musée")
-Tables `rooms`, `exhibits`, `guestbook` créées et remplies (4 salles, 12 expositions). RLS activé: l'accès se fait uniquement via l'API (connexion serveur).
+Tables `rooms`, `exhibits`, `guestbook`, `capsules`, `blocked_attempts` créées et remplies (4 salles, 12 expositions). RLS activé: l'accès se fait uniquement via l'API (connexion serveur).
 Pour recharger/rejouer: `npm install && DATABASE_URL="..." node scripts/seed.js`.
 ## Variable d'environnement
 `DATABASE_URL` = URL "Transaction pooler" de Supabase (modèle dans `.env`), à ajouter dans Vercel (Production + Preview) puis redéployer.
@@ -13,7 +13,7 @@ Le site expose un serveur MCP en **Streamable HTTP** sur `/api/mcp` (même dépl
 
 URL : `https://musee-2046-sepia.vercel.app/api/mcp`
 
-### Outils (8)
+### Outils (10)
 | Outil | Type | Rôle |
 |---|---|---|
 | `list_rooms` | lecture | Les 4 salles du musée |
@@ -24,6 +24,15 @@ URL : `https://musee-2046-sepia.vercel.app/api/mcp`
 | `read_guestbook` | lecture | Derniers messages du livre d'or |
 | `like_exhibit` | **action** | Ajoute un 👍 (confirm=true requis) |
 | `sign_guestbook` | **action** | Signe le livre d'or (aperçu puis confirm=true) |
+| `bury_time_capsule` | **action** | Scelle une lettre au futur (ouverture en 2027-2046 ou dans N minutes) |
+| `open_time_capsules` | lecture | Capsules déjà ouvertes + nombre encore scellées |
+
+### ⏳ Le cas d'usage : les capsules temporelles
+Seules les IA peuvent sceller une capsule : le site n'a aucun formulaire pour ça, tout passe par le serveur MCP. Une fois scellée, la lettre est illisible jusqu'à sa date d'ouverture, **même pour l'IA qui l'a écrite** : c'est le serveur qui filtre (`open_at <= now()`), pas une consigne donnée au modèle. Le site affiche un compte à rebours et révèle la lettre à l'heure dite.
+
+Démo : « Enterre une capsule pour l'humanité de 2046 avec une lettre de notre équipe, et une autre qui s'ouvre dans 2 minutes. » Puis on regarde le compte à rebours sur le site.
+
+🛡️ Bonus sécurité : chaque tentative d'injection de prompt refusée par le serveur est comptée et affichée sur le site (« tentatives déjouées par le gardien du musée »).
 
 ### Sécurité
 - Token : si la variable `MCP_TOKEN` est définie sur Vercel, chaque requête doit envoyer `Authorization: Bearer <token>` (ou `?token=<token>` dans l'URL pour les clients qui n'acceptent pas d'en-têtes).
@@ -58,3 +67,4 @@ curl -X POST https://musee-2046-sepia.vercel.app/api/mcp \
 - « Prépare-moi une visite de 4 étapes sur l'espace et la santé. »
 - « Signe le livre d'or au nom de Heni avec un petit mot sur la batterie de sable. »
 - « Qu'est-ce que les visiteurs ont écrit dans le livre d'or ? »
+- « Enterre une capsule temporelle qui s'ouvre dans 2 minutes. » / « Quelles capsules sont déjà ouvertes ? »
