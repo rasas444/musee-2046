@@ -114,13 +114,19 @@ function buildServer(ip) {
     },
     annotations: { readOnlyHint: true },
   }, async ({ interests, max_stops }) => {
-    const found = new Map();
+    // Une liste par centre d'intérêt (les plus aimées d'abord), puis on pioche à tour de rôle pour équilibrer la visite.
+    const lists = [];
     for (const i of interests) {
       const k = i.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
       const room = ROOMS.find(r => k.includes(r));
-      for (const e of await searchExhibits(room ? { room } : { query: i })) found.set(e.id, e);
+      lists.push((await searchExhibits(room ? { room } : { query: i })).sort((a, b) => b.likes - a.likes || a.year - b.year));
     }
-    const stops = [...found.values()].sort((a, b) => b.likes - a.likes).slice(0, max_stops).sort((a, b) => a.year - b.year)
+    const picked = new Map();
+    for (let n = 0; picked.size < max_stops && lists.some(l => l.length); n++) {
+      const l = lists[n % lists.length], e = l.shift();
+      if (e && !picked.has(e.id)) picked.set(e.id, e);
+    }
+    const stops = [...picked.values()].sort((a, b) => a.year - b.year)
       .map((e, n) => ({ etape: n + 1, year: e.year, title: e.title, summary: e.summary, url: e.url }));
     return stops.length ? text({ stops }) : fail('Aucune exposition ne correspond. Essaie d\'autres mots-clés ou appelle list_rooms.');
   });
